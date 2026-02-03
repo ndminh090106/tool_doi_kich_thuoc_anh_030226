@@ -1,41 +1,536 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ProBatch Image Resizer</title>
+    
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
     <style>
-      /* Custom scrollbar for a sleeker look */
-      ::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #18181b; 
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #3f3f46; 
-        border-radius: 4px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #52525b; 
-      }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #18181b; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b; 
+        }
+
+        /* Utility for hiding scrollbar but keeping functionality if needed */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Loading spinner animation */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-custom {
+            animation: spin 1s linear infinite;
+        }
     </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react": "https://esm.sh/react@^19.2.4",
-    "react-dom/": "https://esm.sh/react-dom@^19.2.4/",
-    "react/": "https://esm.sh/react@^19.2.4/",
-    "lucide-react": "https://esm.sh/lucide-react@^0.563.0",
-    "jszip": "https://esm.sh/jszip@^3.10.1",
-    "file-saver": "https://esm.sh/file-saver@^2.0.5"
-  }
-}
-</script>
 </head>
-  <body class="bg-zinc-950 text-zinc-100 antialiased overflow-hidden">
-    <div id="root"></div>
-  </body>
+<body class="bg-zinc-950 text-zinc-100 antialiased overflow-hidden font-sans h-screen flex">
+
+    <!-- Sidebar -->
+    <aside class="w-80 bg-zinc-900 border-r border-zinc-800 flex flex-col h-full flex-shrink-0 z-20">
+        <div class="p-6 flex flex-col h-full">
+            <!-- Header -->
+            <div class="flex items-center gap-3 mb-8">
+                <div class="p-2 bg-blue-600 rounded-lg shadow-lg shadow-blue-900/20">
+                    <i data-lucide="image" class="text-white w-6 h-6"></i>
+                </div>
+                <h1 class="text-xl font-bold text-white tracking-tight">ProBatch</h1>
+            </div>
+
+            <div class="space-y-8 flex-1 overflow-y-auto pr-2 custom-scrollbar">
+                
+                <!-- 1. Import -->
+                <section>
+                    <h3 class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-4">1. Import</h3>
+                    <input type="file" id="fileInput" webkitdirectory multiple class="hidden" />
+                    <button id="uploadBtn" class="w-full h-12 flex items-center justify-center gap-2 rounded-lg border-dashed border-2 border-zinc-700 bg-zinc-900/50 text-zinc-400 hover:bg-zinc-800 hover:border-blue-500 hover:text-blue-400 transition-all font-medium">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        Select Folder
+                    </button>
+                </section>
+
+                <!-- 2. Dimensions -->
+                <section>
+                    <h3 class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-4">2. Dimensions</h3>
+                    <div class="grid grid-cols-2 gap-2" id="ratioContainer">
+                        <!-- Buttons injected via JS -->
+                    </div>
+                </section>
+
+                <!-- 3. Effects -->
+                <section>
+                    <h3 class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-4">3. Effects</h3>
+                    <div class="space-y-2">
+                        <!-- Grayscale Toggle -->
+                        <button id="grayscaleBtn" class="w-full flex items-center justify-between p-3 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 hover:bg-zinc-800 transition-all group">
+                            <div class="flex items-center gap-2">
+                                <div id="grayscaleIndicator" class="w-4 h-4 rounded-full bg-gradient-to-br from-blue-500 to-pink-500 transition-colors"></div>
+                                <span>Grayscale</span>
+                            </div>
+                            <div id="grayscaleActiveDot" class="w-2 h-2 rounded-full bg-emerald-500 opacity-0 transition-opacity"></div>
+                        </button>
+
+                        <!-- Mirror Toggle -->
+                        <button id="mirrorBtn" class="w-full flex items-center justify-between p-3 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 hover:bg-zinc-800 transition-all group">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="maximize" class="w-4 h-4"></i>
+                                <span>Mirror Flip</span>
+                            </div>
+                            <div id="mirrorActiveDot" class="w-2 h-2 rounded-full bg-emerald-500 opacity-0 transition-opacity"></div>
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="pt-6 border-t border-zinc-800 space-y-3 mt-auto">
+                <button id="processBtn" disabled class="w-full h-12 flex items-center justify-center gap-2 rounded-lg font-medium bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+                    <i data-lucide="zap" class="w-4 h-4"></i>
+                    <span>Process All</span>
+                </button>
+
+                <button id="downloadBtn" style="display: none;" class="w-full h-12 flex items-center justify-center gap-2 rounded-lg font-medium bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-500 border border-emerald-600/20 transition-all">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    Download ZIP
+                </button>
+
+                <button id="resetBtn" disabled class="w-full h-10 flex items-center justify-center gap-2 rounded-lg font-medium bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    Reset Project
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden relative bg-zinc-950">
+        <!-- Header -->
+        <header class="h-16 border-b border-zinc-800 bg-zinc-950 flex items-center justify-between px-8 flex-shrink-0">
+            <h2 class="text-zinc-400 text-sm font-medium flex items-center gap-2">
+                Project Dashboard
+                <span id="countBadge" class="hidden px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300 text-xs">0 items</span>
+            </h2>
+            <div class="flex items-center gap-4 text-sm text-zinc-500">
+                <span>Target: <strong id="targetDisplay" class="text-zinc-300">1:1</strong></span>
+                <span class="h-4 w-[1px] bg-zinc-800"></span>
+                <span>Mode: <strong id="modeDisplay" class="text-zinc-300">Color</strong></span>
+            </div>
+        </header>
+
+        <!-- Grid Container -->
+        <div id="imageGrid" class="flex-1 p-8 overflow-y-auto custom-scrollbar">
+            <!-- Empty State -->
+            <div id="emptyState" class="flex flex-col items-center justify-center h-full text-zinc-500">
+                <div class="w-24 h-24 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-4">
+                    <i data-lucide="alert-circle" class="w-10 h-10 opacity-20"></i>
+                </div>
+                <p class="text-lg font-medium">No images loaded</p>
+                <p class="text-sm opacity-60">Upload a folder to start processing</p>
+            </div>
+
+            <!-- Grid Content (Injected JS) -->
+            <div id="gridContent" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 hidden">
+            </div>
+        </div>
+
+        <!-- Notification/Hint -->
+        <div class="absolute bottom-4 right-8 max-w-sm pointer-events-none">
+            <div class="bg-zinc-900/90 backdrop-blur border border-zinc-800 p-4 rounded-lg shadow-2xl text-xs text-zinc-500 pointer-events-auto">
+                <p><strong>Note:</strong> Files cannot be saved directly to your hard drive folder automatically due to browser security.</p>
+                <p class="mt-1">Use <strong>Download ZIP</strong> to save all processed images.</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- State Management ---
+        const state = {
+            images: [], // { id, file, previewUrl, processedUrl, status: 'pending'|'processing'|'done'|'error', name }
+            options: {
+                ratio: '1:1',
+                grayscale: false,
+                mirror: false
+            },
+            isProcessing: false
+        };
+
+        const RATIOS = ['1:1', '9:16', '16:9', '1200x628', '900x1600'];
+
+        // --- DOM Elements ---
+        const els = {
+            fileInput: document.getElementById('fileInput'),
+            uploadBtn: document.getElementById('uploadBtn'),
+            processBtn: document.getElementById('processBtn'),
+            downloadBtn: document.getElementById('downloadBtn'),
+            resetBtn: document.getElementById('resetBtn'),
+            ratioContainer: document.getElementById('ratioContainer'),
+            grayscaleBtn: document.getElementById('grayscaleBtn'),
+            mirrorBtn: document.getElementById('mirrorBtn'),
+            gridContent: document.getElementById('gridContent'),
+            emptyState: document.getElementById('emptyState'),
+            countBadge: document.getElementById('countBadge'),
+            targetDisplay: document.getElementById('targetDisplay'),
+            modeDisplay: document.getElementById('modeDisplay'),
+            // indicators
+            grayscaleIndicator: document.getElementById('grayscaleIndicator'),
+            grayscaleActiveDot: document.getElementById('grayscaleActiveDot'),
+            mirrorActiveDot: document.getElementById('mirrorActiveDot'),
+        };
+
+        // --- Init ---
+        function init() {
+            renderRatios();
+            setupEventListeners();
+            lucide.createIcons();
+        }
+
+        // --- Rendering ---
+        function renderRatios() {
+            els.ratioContainer.innerHTML = RATIOS.map(r => `
+                <button 
+                    onclick="setRatio('${r}')"
+                    class="px-3 py-2 text-sm rounded-md transition-all border ${state.options.ratio === r 
+                        ? 'bg-blue-600/10 border-blue-500 text-blue-400 font-medium' 
+                        : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:bg-zinc-700'}"
+                >
+                    ${r}
+                </button>
+            `).join('');
+            els.targetDisplay.textContent = state.options.ratio;
+        }
+
+        function renderOptionStyles() {
+            // Grayscale
+            if (state.options.grayscale) {
+                els.grayscaleBtn.classList.remove('border-zinc-800', 'text-zinc-400');
+                els.grayscaleBtn.classList.add('border-emerald-500/50', 'text-emerald-400', 'bg-zinc-800');
+                els.grayscaleIndicator.classList.remove('bg-gradient-to-br', 'from-blue-500', 'to-pink-500');
+                els.grayscaleIndicator.classList.add('bg-zinc-400');
+                els.grayscaleActiveDot.classList.remove('opacity-0');
+            } else {
+                els.grayscaleBtn.classList.add('border-zinc-800', 'text-zinc-400');
+                els.grayscaleBtn.classList.remove('border-emerald-500/50', 'text-emerald-400', 'bg-zinc-800');
+                els.grayscaleIndicator.classList.add('bg-gradient-to-br', 'from-blue-500', 'to-pink-500');
+                els.grayscaleIndicator.classList.remove('bg-zinc-400');
+                els.grayscaleActiveDot.classList.add('opacity-0');
+            }
+
+            // Mirror
+            if (state.options.mirror) {
+                els.mirrorBtn.classList.remove('border-zinc-800', 'text-zinc-400');
+                els.mirrorBtn.classList.add('border-emerald-500/50', 'text-emerald-400', 'bg-zinc-800');
+                els.mirrorActiveDot.classList.remove('opacity-0');
+            } else {
+                els.mirrorBtn.classList.add('border-zinc-800', 'text-zinc-400');
+                els.mirrorBtn.classList.remove('border-emerald-500/50', 'text-emerald-400', 'bg-zinc-800');
+                els.mirrorActiveDot.classList.add('opacity-0');
+            }
+
+            // Update Header Display
+            els.modeDisplay.textContent = state.options.grayscale ? 'B&W' : 'Color';
+        }
+
+        function renderGrid() {
+            if (state.images.length === 0) {
+                els.emptyState.classList.remove('hidden');
+                els.gridContent.classList.add('hidden');
+                els.countBadge.classList.add('hidden');
+            } else {
+                els.emptyState.classList.add('hidden');
+                els.gridContent.classList.remove('hidden');
+                els.countBadge.classList.remove('hidden');
+                els.countBadge.textContent = `${state.images.length} items`;
+            }
+
+            els.gridContent.innerHTML = state.images.map(img => {
+                let statusIcon = '';
+                if (img.status === 'done') statusIcon = '<i data-lucide="check-circle" class="w-4 h-4 text-emerald-500"></i>';
+                else if (img.status === 'processing') statusIcon = '<i data-lucide="clock" class="w-4 h-4 text-blue-500 animate-pulse"></i>';
+                else if (img.status === 'error') statusIcon = '<i data-lucide="alert-circle" class="w-4 h-4 text-red-500"></i>';
+                else statusIcon = '<div class="w-2 h-2 rounded-full bg-zinc-700"></div>';
+
+                const displayUrl = (img.status === 'done' && img.processedUrl) ? img.processedUrl : img.previewUrl;
+                const opacityClass = img.status === 'processing' ? 'opacity-50' : 'opacity-100';
+                const label = img.status === 'done' ? 'PROCESSED' : 'ORIGINAL';
+
+                return `
+                <div class="bg-zinc-900 rounded-xl border border-zinc-800 overflow-hidden flex flex-col group hover:border-zinc-700 transition-colors">
+                    <div class="px-4 py-3 flex items-center justify-between border-b border-zinc-800/50 bg-zinc-900/50">
+                        <span class="text-xs font-mono text-zinc-400 truncate max-w-[120px]" title="${img.name}">${img.name}</span>
+                        <div>${statusIcon}</div>
+                    </div>
+                    <div class="relative aspect-square bg-zinc-950/50 w-full overflow-hidden">
+                        <img src="${displayUrl}" class="w-full h-full object-contain transition-opacity ${opacityClass}" />
+                        <div class="absolute bottom-2 left-2 px-2 py-1 bg-black/60 backdrop-blur-md rounded text-[10px] text-white font-medium">
+                            ${label}
+                        </div>
+                    </div>
+                    ${img.status === 'done' ? `
+                    <div class="px-4 py-2 bg-emerald-900/10 border-t border-emerald-900/20 text-emerald-400 text-xs flex justify-center">
+                        Ready for download
+                    </div>` : ''}
+                </div>
+                `;
+            }).join('');
+            
+            // Re-init icons for new content
+            lucide.createIcons();
+            updateButtonStates();
+        }
+
+        function updateButtonStates() {
+            const hasImages = state.images.length > 0;
+            const hasProcessed = state.images.some(i => i.status === 'done');
+            
+            els.processBtn.disabled = !hasImages || state.isProcessing;
+            els.resetBtn.disabled = !hasImages || state.isProcessing;
+            
+            if (state.isProcessing) {
+                els.processBtn.innerHTML = '<i data-lucide="refresh-cw" class="w-4 h-4 animate-spin-custom mr-2"></i>Processing...';
+            } else {
+                els.processBtn.innerHTML = '<i data-lucide="zap" class="w-4 h-4 mr-2"></i>Process All';
+            }
+
+            els.downloadBtn.style.display = hasProcessed ? 'flex' : 'none';
+            lucide.createIcons();
+        }
+
+        // --- Actions ---
+
+        window.setRatio = (r) => {
+            state.options.ratio = r;
+            renderRatios();
+        };
+
+        els.uploadBtn.addEventListener('click', () => els.fileInput.click());
+        
+        els.fileInput.addEventListener('change', (e) => {
+            if (!e.target.files) return;
+            const newFiles = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
+            
+            const newImages = newFiles.map(file => ({
+                id: Math.random().toString(36).substring(7),
+                file: file,
+                previewUrl: URL.createObjectURL(file),
+                processedUrl: null,
+                status: 'pending',
+                name: file.name
+            }));
+            
+            state.images = [...state.images, ...newImages];
+            renderGrid();
+        });
+
+        els.grayscaleBtn.addEventListener('click', () => {
+            state.options.grayscale = !state.options.grayscale;
+            renderOptionStyles();
+        });
+
+        els.mirrorBtn.addEventListener('click', () => {
+            state.options.mirror = !state.options.mirror;
+            renderOptionStyles();
+        });
+
+        els.resetBtn.addEventListener('click', () => {
+            state.images.forEach(img => {
+                URL.revokeObjectURL(img.previewUrl);
+                if (img.processedUrl) URL.revokeObjectURL(img.processedUrl);
+            });
+            state.images = [];
+            state.isProcessing = false;
+            // Clear input so same file can be selected again
+            els.fileInput.value = ''; 
+            renderGrid();
+        });
+
+        els.processBtn.addEventListener('click', async () => {
+            if (state.images.length === 0) return;
+            
+            state.isProcessing = true;
+            updateButtonStates();
+
+            // Process one by one
+            for (let i = 0; i < state.images.length; i++) {
+                const img = state.images[i];
+                // Update specific item status to processing (optimistic update logic for grid?)
+                // For simplicity, we just mutate and re-render the whole grid or specific item.
+                // Re-rendering entire grid for each image might be jittery for many images, 
+                // but acceptable for this scale.
+                
+                img.status = 'processing';
+                renderGrid(); // Show loading state
+
+                try {
+                    const result = await processSingleImage(img.file, state.options);
+                    img.processedUrl = result.url;
+                    img.status = 'done';
+                } catch (err) {
+                    console.error(err);
+                    img.status = 'error';
+                }
+            }
+
+            state.isProcessing = false;
+            renderGrid();
+        });
+
+        els.downloadBtn.addEventListener('click', async () => {
+            const processedImages = state.images.filter(i => i.status === 'done' && i.processedUrl);
+            if (processedImages.length === 0) return;
+
+            const zip = new JSZip();
+            const timestamp = new Date().getTime();
+            const folderName = `processed_${state.options.ratio}_${timestamp}`;
+            const imgFolder = zip.folder(folderName);
+
+            // Button Loading State
+            const originalBtnContent = els.downloadBtn.innerHTML;
+            els.downloadBtn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin-custom mr-2"></i> Zipping...';
+            lucide.createIcons();
+
+            try {
+                for (const img of processedImages) {
+                    const response = await fetch(img.processedUrl);
+                    const blob = await response.blob();
+                    
+                    const parts = img.name.split('.');
+                    const ext = parts.pop();
+                    const name = parts.join('.');
+                    const suffix = `${state.options.ratio}${state.options.grayscale ? '_bw' : ''}`;
+                    // sanitize filename
+                    const safeName = name.replace(/[^a-z0-9]/gi, '_');
+                    const newName = `${safeName}_${suffix}.${ext}`;
+                    
+                    imgFolder.file(newName, blob);
+                }
+
+                const content = await zip.generateAsync({ type: "blob" });
+                saveAs(content, `${folderName}.zip`);
+            } catch (err) {
+                alert('Error creating zip file');
+                console.error(err);
+            } finally {
+                els.downloadBtn.innerHTML = originalBtnContent;
+                lucide.createIcons();
+            }
+        });
+
+        // --- Core Image Processing Logic ---
+        function processSingleImage(file, options) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                const url = URL.createObjectURL(file);
+
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+
+                    if (!ctx) {
+                        reject(new Error('Canvas context failed'));
+                        return;
+                    }
+
+                    // Calculate Dimensions
+                    let targetWidth = 0;
+                    let targetHeight = 0;
+                    const ratio = options.ratio;
+
+                    if (ratio === '1200x628') {
+                        targetWidth = 1200; targetHeight = 628;
+                    } else if (ratio === '900x1600') {
+                        targetWidth = 900; targetHeight = 1600;
+                    } else {
+                        const sourceMin = Math.min(img.width, img.height);
+                        if (ratio === '1:1') {
+                            targetWidth = sourceMin; targetHeight = sourceMin;
+                        } else if (ratio === '16:9') {
+                            if (img.width / img.height > 16/9) {
+                                targetHeight = img.height; targetWidth = img.height * (16/9);
+                            } else {
+                                targetWidth = img.width; targetHeight = img.width * (9/16);
+                            }
+                        } else if (ratio === '9:16') {
+                            if (img.width / img.height > 9/16) {
+                                targetHeight = img.height; targetWidth = img.height * (9/16);
+                            } else {
+                                targetWidth = img.width; targetHeight = img.width * (16/9);
+                            }
+                        }
+                    }
+
+                    targetWidth = Math.floor(targetWidth);
+                    targetHeight = Math.floor(targetHeight);
+                    canvas.width = targetWidth;
+                    canvas.height = targetHeight;
+
+                    // "Cover" crop calculation
+                    const scale = Math.max(targetWidth / img.width, targetHeight / img.height);
+                    const x = (targetWidth / scale - img.width) / 2;
+                    const y = (targetHeight / scale - img.height) / 2;
+
+                    ctx.save();
+                    
+                    if (options.grayscale) {
+                        ctx.filter = 'grayscale(100%)';
+                    }
+
+                    if (options.mirror) {
+                        ctx.translate(targetWidth, 0);
+                        ctx.scale(-1, 1);
+                    }
+
+                    ctx.drawImage(
+                        img, 
+                        0, 0, img.width, img.height,
+                        x * scale, y * scale, img.width * scale, img.height * scale
+                    );
+                    
+                    ctx.restore();
+
+                    canvas.toBlob((blob) => {
+                        if (blob) {
+                            resolve({ blob, url: URL.createObjectURL(blob) });
+                        } else {
+                            reject(new Error('Canvas blob failed'));
+                        }
+                    }, 'image/jpeg', 0.95);
+                };
+
+                img.onerror = () => reject(new Error('Image load failed'));
+                img.src = url;
+            });
+        }
+
+        // Run
+        init();
+
+    </script>
+</body>
 </html>

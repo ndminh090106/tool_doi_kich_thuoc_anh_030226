@@ -1,5 +1,4 @@
 {
   "name": "tool đổi kích thước ảnh",
-  "description": "Professional tool for batch resizing, cropping, and processing images directly in the browser.",
-  "requestFramePermissions": []
+  "description": "Professional tool for batch resizing, cropping, and processing images directly in the browser."
 }

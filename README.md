@@ -1,20 +1,26 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# ProBatch Image Resizer
 
-# Run and deploy your AI Studio app
+A static, client-side tool for batch resizing, cropping, and processing images. Built with Vanilla JS and Tailwind CSS. No build steps required.
 
-This contains everything you need to run your app locally.
+## Features
+- **Batch Processing**: Upload entire folders.
+- **Auto-Crop**: Smart "cover" fit for various aspect ratios (1:1, 9:16, 16:9, etc).
+- **Effects**: Grayscale filter, Mirror flip.
+- **Privacy First**: All processing happens in your browser. No images are uploaded to any server.
 
-View your app in AI Studio: https://ai.studio/apps/drive/16AoONOghe5_I7sx59jc2-1jllBerxFeP
+## 🚀 How to Deploy on Vercel
 
-## Run Locally
+Since this is a static HTML site with no build process, deployment is instant.
 
-**Prerequisites:**  Node.js
+1. **Fork/Clone** this repository to your GitHub.
+2. Log in to **Vercel** and click **"Add New..."** > **"Project"**.
+3. Import your Git repository.
+4. **Build & Development Settings**:
+   - **Framework Preset**: Select **Other** (or just leave it default, Vercel detects static files automatically).
+   - **Build Command**: Leave empty.
+   - **Output Directory**: Leave empty (it serves the root).
+5. Click **Deploy**.
 
+## Local Development
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Simply open `index.html` in your browser. No server required.
